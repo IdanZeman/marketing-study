@@ -1,0 +1,16 @@
+---
+import Base from '../../layouts/Base.astro';
+import LessonCard from '../../components/LessonCard.astro';
+import { LESSONS } from '../../data/course';
+---
+<Base title="שיעורים">
+  <div class="mx-auto max-w-6xl px-4 py-10">
+    <header class="mb-8">
+      <h1 class="font-serif text-3xl font-bold sm:text-4xl">שבעת המפגשים</h1>
+      <p class="mt-2 max-w-2xl text-slate-600 dark:text-slate-300">כל שיעור כולל סיכום מלא, מילון מושגים ונקודות למבחן. לחצו על שיעור כדי להיכנס.</p>
+    </header>
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {LESSONS.map((lesson) => <LessonCard lesson={lesson} />)}
+    </div>
+  </div>
+</Base>

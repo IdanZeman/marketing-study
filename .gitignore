@@ -1,0 +1,16 @@
+# build output
+dist/
+.output/
+
+# deps
+node_modules/
+
+# astro
+.astro/
+
+# tooling
+.impeccable/
+.vercel/
+.DS_Store
+*.log
+npm-debug.log*
