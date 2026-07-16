@@ -4,6 +4,7 @@ import LessonCard from '../components/LessonCard.astro';
 import glossary from '../data/glossary.json';
 import quiz from '../data/quiz.json';
 import { LESSONS, KEY_NUMBERS } from '../data/course';
+import { url } from '../lib/url';
 
 const qCount = quiz.sets.reduce((n, s) => n + s.questions.length, 0);
 const tools = [
@@ -35,8 +36,8 @@ const icons: Record<string, string> = {
         מ-SEO ו-GEO ועד Google Ads, Meta Ads, GA4 ו-CRO. פתוח לכולם, ללא הרשמה.
       </p>
       <div class="mt-8 flex flex-wrap gap-3">
-        <a href="/lessons" class="rounded-xl bg-brand-600 px-6 py-3 font-medium text-white shadow-sm hover:bg-brand-700">התחילו ללמוד</a>
-        <a href="/quiz" class="rounded-xl border border-slate-300 px-6 py-3 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">בחנו את עצמכם</a>
+        <a href={url('/lessons')} class="rounded-xl bg-brand-600 px-6 py-3 font-medium text-white shadow-sm hover:bg-brand-700">התחילו ללמוד</a>
+        <a href={url('/quiz')} class="rounded-xl border border-slate-300 px-6 py-3 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">בחנו את עצמכם</a>
       </div>
     </div>
   </section>
@@ -60,7 +61,7 @@ const icons: Record<string, string> = {
     <h2 class="mb-6 font-serif text-2xl font-bold">כלי הלימוד</h2>
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {tools.map((t) => (
-        <a href={t.href} class="group rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:border-brand-600">
+        <a href={url(t.href)} class="group rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:border-brand-600">
           <span class="mb-3 grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-900/60 dark:text-brand-200">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={icons[t.icon]}></svg>
           </span>

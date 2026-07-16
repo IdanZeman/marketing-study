@@ -1,5 +1,6 @@
 ---
 import slides from '../data/slides.json';
+import { url } from '../lib/url';
 interface Props { deck: string; }
 const { deck } = Astro.props;
 const files = (slides as Record<string, string[]>)[deck] ?? [];
@@ -17,8 +18,8 @@ const files = (slides as Record<string, string[]>)[deck] ?? [];
       <p class="mb-4 text-sm text-slate-500 dark:text-slate-400">התמונות המקוריות מהמצגת. לחצו על שקופית להגדלה.</p>
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {files.map((f, i) => (
-          <button type="button" class="slide-thumb overflow-hidden rounded-lg border border-slate-200 transition-shadow hover:shadow-md dark:border-slate-700" data-src={`/slides/${deck}/${f}`} data-idx={i + 1}>
-            <img src={`/slides/${deck}/${f}`} alt={`שקופית ${i + 1}`} loading="lazy" width="320" height="180" class="aspect-video w-full object-cover" />
+          <button type="button" class="slide-thumb overflow-hidden rounded-lg border border-slate-200 transition-shadow hover:shadow-md dark:border-slate-700" data-src={url(`/slides/${deck}/${f}`)} data-idx={i + 1}>
+            <img src={url(`/slides/${deck}/${f}`)} alt={`שקופית ${i + 1}`} loading="lazy" width="320" height="180" class="aspect-video w-full object-cover" />
           </button>
         ))}
       </div>

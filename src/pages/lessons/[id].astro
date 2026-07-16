@@ -3,6 +3,7 @@ import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import SlideGallery from '../../components/SlideGallery.astro';
 import { LESSONS } from '../../data/course';
+import { url } from '../../lib/url';
 
 export async function getStaticPaths() {
   const entries = await getCollection('lessons');
@@ -28,7 +29,7 @@ const next = LESSONS.find((l) => l.id === entry.data.lesson + 1);
   <div class="mx-auto max-w-6xl px-4 py-8">
     <!-- Header -->
     <header class="mb-8">
-      <a href="/lessons" class="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline dark:text-brand-300">
+      <a href={url('/lessons')} class="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline dark:text-brand-300">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
         כל השיעורים
       </a>
@@ -82,13 +83,13 @@ const next = LESSONS.find((l) => l.id === entry.data.lesson + 1);
     <!-- Prev / Next -->
     <nav class="mt-12 grid gap-3 border-t border-slate-200 pt-6 sm:grid-cols-2 dark:border-slate-800" aria-label="ניווט בין שיעורים">
       {prev ? (
-        <a href={`/lessons/${prev.id}`} class="group flex flex-col rounded-xl border border-slate-200 p-4 transition-colors hover:border-brand-400 hover:bg-brand-50 dark:border-slate-800 dark:hover:border-brand-600 dark:hover:bg-slate-900">
+        <a href={url(`/lessons/${prev.id}`)} class="group flex flex-col rounded-xl border border-slate-200 p-4 transition-colors hover:border-brand-400 hover:bg-brand-50 dark:border-slate-800 dark:hover:border-brand-600 dark:hover:bg-slate-900">
           <span class="text-xs text-slate-500 dark:text-slate-400">→ הקודם · שיעור {prev.id}</span>
           <span class="font-medium text-slate-900 group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300">{prev.short}</span>
         </a>
       ) : <div class="hidden sm:block"></div>}
       {next && (
-        <a href={`/lessons/${next.id}`} class="group flex flex-col rounded-xl border border-slate-200 p-4 text-left transition-colors hover:border-brand-400 hover:bg-brand-50 sm:items-end dark:border-slate-800 dark:hover:border-brand-600 dark:hover:bg-slate-900">
+        <a href={url(`/lessons/${next.id}`)} class="group flex flex-col rounded-xl border border-slate-200 p-4 text-left transition-colors hover:border-brand-400 hover:bg-brand-50 sm:items-end dark:border-slate-800 dark:hover:border-brand-600 dark:hover:bg-slate-900">
           <span class="text-xs text-slate-500 dark:text-slate-400">הבא · שיעור {next.id} ←</span>
           <span class="font-medium text-slate-900 group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300">{next.short}</span>
         </a>

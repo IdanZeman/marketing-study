@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import glossary from '../data/glossary.json';
 import { LESSONS } from '../data/course';
+import { url } from '../lib/url';
 
 const terms = glossary as { term: string; def: string; lessons: number[] }[];
 ---
@@ -40,7 +41,7 @@ const terms = glossary as { term: string; def: string; lessons: number[] }[];
             <h2 class="font-serif text-lg font-bold text-slate-900 dark:text-white">{t.term}</h2>
             <span class="flex shrink-0 gap-1">
               {t.lessons.map((n) => (
-                <a href={`/lessons/${n}`} title={`שיעור ${n}`} class="grid h-6 w-6 place-items-center rounded-md bg-brand-50 text-xs font-semibold text-brand-700 hover:bg-brand-100 dark:bg-brand-900/60 dark:text-brand-200">{n}</a>
+                <a href={url(`/lessons/${n}`)} title={`שיעור ${n}`} class="grid h-6 w-6 place-items-center rounded-md bg-brand-50 text-xs font-semibold text-brand-700 hover:bg-brand-100 dark:bg-brand-900/60 dark:text-brand-200">{n}</a>
               ))}
             </span>
           </div>
