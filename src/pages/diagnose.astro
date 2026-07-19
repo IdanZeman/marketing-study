@@ -1,0 +1,34 @@
+---
+import Base from '../layouts/Base.astro';
+import McPractice from '../components/McPractice.astro';
+import diagnose from '../data/diagnose.json';
+
+const sets = diagnose.sets;
+const total = sets.reduce((n, s) => n + s.questions.length, 0);
+---
+<Base title="תרחישי אבחון" description="'הקמפיין לא עובד — מה בודקים?' תרגול לפי הצ'קליסטים המפורשים של המרצה: 5 טעויות המתחיל ומה בודקים לפני שמכבים.">
+  <div class="mx-auto max-w-3xl px-4 py-10">
+    <header class="mb-6">
+      <h1 class="font-serif text-3xl font-bold sm:text-4xl">תרחישי אבחון</h1>
+      <p class="mt-2 text-slate-600 dark:text-slate-300">
+        <strong>"הקמפיין לא עובד — מה בודקים?"</strong> כל תרחיש מציג סימפטום, ואתם בוחרים
+        את האבחון או התיקון הנכון — לפי הצ'קליסטים המפורשים שהמרצה נתן (5 טעויות המתחיל,
+        מה בודקים לפני שמכבים, וסיבות ל-CTR נמוך).
+      </p>
+      <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">{total} תרחישים · כל התוכן מתוך חומרי הקורס בלבד.</p>
+    </header>
+
+    <McPractice sets={sets} scenarioLabel="סימפטום" countWord="תרחישים" />
+
+    <div class="mt-8 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+      <h2 class="mb-3 font-serif text-lg font-bold">5 טעויות המתחיל (שיעור 5)</h2>
+      <ol class="space-y-1.5 text-sm text-slate-700 dark:text-slate-200">
+        <li>1. אין מילות מפתח שליליות (נגטיב)</li>
+        <li>2. לכבות קמפיין אחרי כמה ימים (צריך לפחות ~10 ימים)</li>
+        <li>3. לשלוח לעמוד הבית במקום לדף נחיתה ממוקד</li>
+        <li>4. אין הגדרת המרות — <strong>הטעות הכי קריטית</strong></li>
+        <li>5. (מהחומר) פופ-אפ מיידי / טופס ארוך מדי שפוגעים בהמרה</li>
+      </ol>
+    </div>
+  </div>
+</Base>

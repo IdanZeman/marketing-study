@@ -1,0 +1,67 @@
+---
+import Base from '../layouts/Base.astro';
+import quiz from '../data/quiz.json';
+import cases from '../data/cases.json';
+import calc from '../data/calc.json';
+import diagnose from '../data/diagnose.json';
+import open from '../data/open.json';
+import { url } from '../lib/url';
+
+const count = (data: { sets: { questions: unknown[] }[] }) => data.sets.reduce((n, s) => n + s.questions.length, 0);
+
+const tools = [
+  { href: '/quiz', title: 'בחני נכון / לא נכון', desc: 'סבבי האמת שנעשו בכיתה — עם ההנמקה של המרצה.', count: `${count(quiz)} שאלות`, part: 'אמריקאי', icon: 'check' },
+  { href: '/cases', title: 'בחני קייסים', desc: 'עסק ומצב → איזה קמפיין, מטרה או קהל מתאימים.', count: `${count(cases)} תרחישים`, part: 'אמריקאי', icon: 'target' },
+  { href: '/calc', title: 'תרגילי חישוב', desc: 'CTR · CPC · CPL · ROAS · CVR — זיהוי המדד וחישוב.', count: `${count(calc)} תרגילים`, part: 'אמריקאי', icon: 'calc' },
+  { href: '/diagnose', title: 'תרחישי אבחון', desc: '"הקמפיין לא עובד — מה בודקים?" לפי צ\'קליסטים של המרצה.', count: `${count(diagnose)} תרחישים`, part: 'אמריקאי', icon: 'wrench' },
+  { href: '/open', title: 'מאמן שאלות פתוחות', desc: 'תרחיש → צ\'קליסט לציון עצמי → תשובת מודל "כמנהל שיווק".', count: `${open.questions.length} שאלות`, part: 'פתוח · 30%', icon: 'pen' },
+  { href: '/exam-mock', title: 'מבחן דמה מלא', desc: '14 אמריקאיות + 3 פתוחות במבנה האמיתי, בבחירה אקראית.', count: 'סימולציה', part: 'מלא', icon: 'clipboard' },
+];
+const icons: Record<string, string> = {
+  check: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  calc: '<rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10"/><line x1="12" y1="10" x2="12" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="8" y2="14"/><line x1="12" y1="14" x2="12" y2="14"/><line x1="16" y1="14" x2="16" y2="18"/><line x1="8" y1="18" x2="12" y2="18"/>',
+  wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.7-.7-2.5z"/>',
+  pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  clipboard: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><path d="M9 12l2 2 4-4"/>',
+};
+---
+<Base title="תרגול" description="כל כלי התרגול למבחן במקום אחד: בחנים, קייסים, חישוב, אבחון, שאלות פתוחות ומבחן דמה מלא.">
+  <div class="mx-auto max-w-5xl px-4 py-10">
+    <header class="mb-8">
+      <h1 class="font-serif text-3xl font-bold sm:text-4xl">תרגול למבחן</h1>
+      <p class="mt-2 max-w-2xl text-slate-600 dark:text-slate-300">
+        המבחן: <strong>70% אמריקאי</strong> (14×5) + <strong>30% פתוח</strong> (3×10). כל כלי כאן
+        מתאמן על חלק אחר — התחילו בבחנים והקייסים, חזקו עם חישוב ואבחון, תרגלו את השאלות
+        הפתוחות, וסגרו עם מבחן דמה מלא.
+      </p>
+    </header>
+
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {tools.map((t) => (
+        <a href={url(t.href)} class="group flex flex-col rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:border-brand-600">
+          <div class="mb-3 flex items-center justify-between">
+            <span class="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-900/60 dark:text-brand-200">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={icons[t.icon]}></svg>
+            </span>
+            <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">{t.part}</span>
+          </div>
+          <h2 class="font-serif text-lg font-bold group-hover:text-brand-700 dark:group-hover:text-brand-300">{t.title}</h2>
+          <p class="mt-1 grow text-sm text-slate-600 dark:text-slate-300">{t.desc}</p>
+          <p class="mt-3 text-xs font-medium text-slate-400">{t.count}</p>
+        </a>
+      ))}
+    </div>
+
+    <div class="mt-8 rounded-2xl border border-slate-200 bg-brand-50 p-6 dark:border-slate-800 dark:bg-slate-900">
+      <h2 class="mb-2 font-serif text-lg font-bold">איך הכי כדאי להתאמן</h2>
+      <ol class="space-y-1.5 text-slate-700 dark:text-slate-200">
+        <li>1. עברו על סיכומי השיעורים והמושגים.</li>
+        <li>2. בחנים + קייסים — לבסס הבנה של המושגים והתרחישים.</li>
+        <li>3. חישוב + אבחון — לחדד את המדדים ואת פתרון הבעיות.</li>
+        <li>4. שאלות פתוחות — לתרגל תשובה "כמנהל שיווק" עם דוגמה (30% מהציון!).</li>
+        <li>5. מבחן דמה — סימולציה מלאה בתנאי מבחן.</li>
+      </ol>
+    </div>
+  </div>
+</Base>

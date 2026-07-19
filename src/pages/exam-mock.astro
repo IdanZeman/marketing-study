@@ -1,0 +1,233 @@
+---
+import Base from '../layouts/Base.astro';
+import quiz from '../data/quiz.json';
+import cases from '../data/cases.json';
+import calc from '../data/calc.json';
+import diagnose from '../data/diagnose.json';
+import open from '../data/open.json';
+import { EXAM } from '../data/course';
+
+// Build the American (multiple-choice) pool from all MC/TF sources.
+type Amer = { cat: string; scenario?: string; q: string; options: string[]; correct: number; explain: string; source?: string };
+const americanPool: Amer[] = [];
+
+// True/False sets → 2-option questions
+for (const s of quiz.sets) {
+  for (const q of s.questions) {
+    americanPool.push({ cat: `נכון/לא נכון · שיעור ${s.lesson}`, q: q.q, options: ['נכון', 'לא נכון'], correct: q.answer ? 0 : 1, explain: q.explain });
+  }
+}
+// MC sets
+const mcSources: { label: string; sets: any[] }[] = [
+  { label: 'קייס', sets: cases.sets },
+  { label: 'חישוב', sets: calc.sets },
+  { label: 'אבחון', sets: diagnose.sets },
+];
+for (const src of mcSources) {
+  for (const s of src.sets) {
+    for (const q of s.questions) {
+      americanPool.push({ cat: `${src.label} · ${s.title}`, scenario: q.scenario, q: q.q, options: q.options, correct: q.correct, explain: q.explain, source: q.source });
+    }
+  }
+}
+
+const openPool = open.questions.map((q) => ({ title: q.title, scenario: q.scenario, rubric: q.rubric, model: q.model, source: q.source }));
+
+const meta = { americanCount: EXAM.americanCount, americanPoints: EXAM.americanPoints, openCount: EXAM.openCount, openPoints: EXAM.openPoints };
+---
+<Base title="מבחן דמה" description="מבחן דמה מלא במבנה האמיתי: 14 אמריקאיות + 3 פתוחות, שנבחרות אקראית מכל מאגרי התרגול.">
+  <div class="mx-auto max-w-3xl px-4 py-10">
+    <header class="mb-6">
+      <h1 class="font-serif text-3xl font-bold sm:text-4xl">מבחן דמה</h1>
+      <p class="mt-2 text-slate-600 dark:text-slate-300">
+        סימולציה במבנה האמיתי: <strong>{EXAM.americanCount} שאלות אמריקאיות</strong> (×{EXAM.americanPoints} = {EXAM.americanShare}%)
+        ו-<strong>{EXAM.openCount} שאלות פתוחות</strong> (×{EXAM.openPoints} = {EXAM.openShare}%). השאלות נבחרות אקראית
+        מכל מאגרי התרגול. החלק האמריקאי נבדק אוטומטית; הפתוח — לציון עצמי מול תשובת המודל.
+      </p>
+    </header>
+
+    <!-- Control bar -->
+    <div class="sticky top-16 z-20 mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+      <div class="flex items-center gap-4">
+        <div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">זמן</p>
+          <p id="timer" class="font-serif text-xl font-bold tabular-nums">00:00</p>
+        </div>
+        <div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">ציון (אמריקאי)</p>
+          <p id="score" class="font-serif text-xl font-bold text-brand-700 dark:text-brand-300">—</p>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button id="grade-btn" type="button" class="rounded-xl bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-700">בדיקת המבחן</button>
+        <button id="new-btn" type="button" class="rounded-xl border border-slate-300 px-5 py-2.5 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">מבחן חדש</button>
+      </div>
+    </div>
+
+    <div id="exam-body" class="space-y-5"></div>
+
+    <div id="result" class="mt-8 hidden rounded-2xl border border-brand-200 bg-brand-50 p-6 text-center dark:border-slate-800 dark:bg-slate-900">
+      <p class="font-serif text-lg font-bold">סיימתם את החלק האמריקאי</p>
+      <p id="result-detail" class="mt-2 text-slate-700 dark:text-slate-200"></p>
+      <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">את 3 השאלות הפתוחות (30 נק') בדקו בעצמכם מול תשובות המודל שנחשפו למטה.</p>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ americanPool, openPool, meta }}>
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const body = $('#exam-body');
+    let graded = false;
+    let startTime = 0, timerId = null;
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    const hebLetter = (i) => String.fromCharCode(1488 + i);
+
+    function esc(s) {
+      const d = document.createElement('div');
+      d.textContent = s ?? '';
+      return d.innerHTML;
+    }
+
+    function startTimer() {
+      startTime = Date.now();
+      if (timerId) clearInterval(timerId);
+      timerId = setInterval(() => {
+        const t = Math.floor((Date.now() - startTime) / 1000);
+        const m = String(Math.floor(t / 60)).padStart(2, '0');
+        const s = String(t % 60).padStart(2, '0');
+        $('#timer').textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
+    function buildExam() {
+      graded = false;
+      $('#score').textContent = '—';
+      $('#result').classList.add('hidden');
+      $('#grade-btn').disabled = false;
+      body.innerHTML = '';
+
+      const americans = shuffle(americanPool).slice(0, meta.americanCount);
+      const opens = shuffle(openPool).slice(0, meta.openCount);
+
+      americans.forEach((item, idx) => {
+        const opts = item.options.map((o, oi) =>
+          `<button class="am-opt block w-full rounded-lg border-2 border-slate-200 px-3 py-2.5 text-start font-medium transition-colors hover:border-brand-400 dark:border-slate-700" data-oi="${oi}" type="button"><span class="text-slate-400">${hebLetter(oi)}.</span> ${esc(o)}</button>`
+        ).join('');
+        const scenario = item.scenario ? `<p class="mb-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-200">${esc(item.scenario)}</p>` : '';
+        const card = document.createElement('div');
+        card.className = 'am-q rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900';
+        card.dataset.correct = String(item.correct);
+        card.dataset.explain = item.explain || '';
+        card.dataset.source = item.source || '';
+        card.innerHTML = `
+          <div class="mb-1 flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-slate-400">שאלה ${idx + 1} · ${meta.americanPoints} נק'</span>
+            <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">${esc(item.cat)}</span>
+          </div>
+          ${scenario}
+          <p class="mb-3 font-medium text-slate-900 dark:text-white">${esc(item.q)}</p>
+          <div class="space-y-2">${opts}</div>
+          <div class="am-explain mt-3 hidden rounded-lg bg-slate-50 p-3 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-200"></div>`;
+        body.appendChild(card);
+
+        const optButtons = card.querySelectorAll('.am-opt');
+        optButtons.forEach((b) => b.addEventListener('click', () => {
+          if (graded) return;
+          optButtons.forEach((x) => x.classList.remove('sel'));
+          b.classList.add('sel');
+          card.dataset.chosen = b.dataset.oi;
+        }));
+      });
+
+      // Divider
+      const div = document.createElement('div');
+      div.className = 'pt-2';
+      div.innerHTML = `<h2 class="font-serif text-2xl font-bold">שאלות פתוחות</h2><p class="text-sm text-slate-500 dark:text-slate-400">${meta.openCount} שאלות × ${meta.openPoints} נק' · בדיקה עצמית מול תשובת המודל</p>`;
+      body.appendChild(div);
+
+      opens.forEach((item, idx) => {
+        const rubric = item.rubric.map((r) =>
+          `<li><label class="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" class="mt-1 h-4 w-4 shrink-0 accent-brand-600"><span>${esc(r)}</span></label></li>`
+        ).join('');
+        const card = document.createElement('div');
+        card.className = 'op-q rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900';
+        card.innerHTML = `
+          <span class="text-xs font-medium text-slate-400">שאלה פתוחה ${idx + 1} · ${meta.openPoints} נק'</span>
+          <h3 class="mt-1 font-serif text-lg font-bold">${esc(item.title)}</h3>
+          <p class="my-2 rounded-lg bg-slate-50 p-3 text-slate-700 dark:bg-slate-800 dark:text-slate-200">${esc(item.scenario)}</p>
+          <textarea rows="4" placeholder="כתבו כאן כמנהל שיווק — מונחי קורס + דוגמה..." class="w-full rounded-lg border border-slate-200 bg-white p-3 text-slate-800 focus:border-brand-400 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"></textarea>
+          <div class="op-reveal mt-3 hidden">
+            <div class="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+              <h4 class="mb-2 font-serif font-bold">צ'קליסט לציון עצמי</h4>
+              <ul class="space-y-2">${rubric}</ul>
+            </div>
+            <div class="mt-3 rounded-xl bg-brand-50 p-4 dark:bg-slate-800">
+              <h4 class="mb-2 font-serif font-bold text-brand-800 dark:text-brand-200">תשובת מודל</h4>
+              <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-200">${esc(item.model)}</p>
+              <p class="mt-3 text-xs font-medium text-slate-400">מקור: ${esc(item.source)}</p>
+            </div>
+          </div>`;
+        body.appendChild(card);
+      });
+
+      startTimer();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function gradeExam() {
+      if (graded) return;
+      graded = true;
+      if (timerId) clearInterval(timerId);
+      $('#grade-btn').disabled = true;
+
+      let correct = 0;
+      const amCards = body.querySelectorAll('.am-q');
+      amCards.forEach((card) => {
+        const correctOi = card.dataset.correct;
+        const chosen = card.dataset.chosen;
+        const opts = card.querySelectorAll('.am-opt');
+        opts.forEach((o) => {
+          o.setAttribute('disabled', 'true');
+          o.classList.remove('sel');
+          if (o.dataset.oi === correctOi) o.classList.add('correct');
+          else if (o.dataset.oi === chosen) o.classList.add('wrong');
+        });
+        if (chosen === correctOi) correct++;
+        const ex = card.querySelector('.am-explain');
+        if (ex) {
+          const src = card.dataset.source ? `<span class="mt-2 block text-xs font-medium text-slate-400">מקור: ${esc(card.dataset.source)}</span>` : '';
+          ex.innerHTML = esc(card.dataset.explain) + src;
+          ex.classList.remove('hidden');
+        }
+      });
+
+      body.querySelectorAll('.op-reveal').forEach((r) => r.classList.remove('hidden'));
+
+      const pts = correct * meta.americanPoints;
+      const maxPts = amCards.length * meta.americanPoints;
+      $('#score').textContent = `${pts}/${maxPts}`;
+      $('#result').classList.remove('hidden');
+      $('#result-detail').textContent = `עניתם נכון על ${correct} מתוך ${amCards.length} שאלות אמריקאיות = ${pts} מתוך ${maxPts} נקודות (החלק האמריקאי).`;
+      $('#result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    $('#grade-btn').addEventListener('click', gradeExam);
+    $('#new-btn').addEventListener('click', buildExam);
+    buildExam();
+  </script>
+
+  <style>
+    .am-opt.sel { border-color: var(--color-brand-500); background: color-mix(in srgb, var(--color-brand-500) 12%, transparent); }
+    .am-opt.correct { border-color: var(--color-correct); background: color-mix(in srgb, var(--color-correct) 14%, transparent); color: var(--color-correct); }
+    .am-opt.wrong { border-color: var(--color-incorrect); background: color-mix(in srgb, var(--color-incorrect) 14%, transparent); color: var(--color-incorrect); }
+    .am-opt:disabled { cursor: default; opacity: 1; }
+  </style>
+</Base>

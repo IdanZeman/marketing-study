@@ -1,11 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
+import McPractice from '../components/McPractice.astro';
 import cases from '../data/cases.json';
 
-const sets = cases.sets as {
-  id: string; lesson: number; title: string; subtitle: string; hint?: string;
-  questions: { scenario: string; q: string; options: string[]; correct: number; explain: string; source?: string }[];
-}[];
+const sets = cases.sets;
 const total = sets.reduce((n, s) => n + s.questions.length, 0);
 ---
 <Base title="בחני קייסים" description="שאלות תרחיש: עסק ומצב — ובוחרים איזה קמפיין, קהל או פעולה מתאימים. לפי הרמזים של המרצה למבחן.">
@@ -20,128 +18,11 @@ const total = sets.reduce((n, s) => n + s.questions.length, 0);
       <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">{sets.length} סטים · {total} תרחישים · כל התוכן מתוך חומרי הקורס בלבד.</p>
     </header>
 
-    <!-- Set picker -->
-    <div class="mb-6 flex flex-wrap gap-1.5" role="group" aria-label="בחירת סט">
-      {sets.map((s, idx) => (
-        <button data-set={s.id} class:list={["set-chip rounded-full px-3.5 py-1.5 text-sm font-medium", idx === 0 && "is-active"]} type="button">{s.title}</button>
-      ))}
-    </div>
-
-    {sets.map((s, idx) => (
-      <section class="case-set" data-set={s.id} class:list={[idx !== 0 && "hidden"]}>
-        <div class="mb-4 rounded-xl bg-white p-4 shadow-sm dark:bg-slate-900">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="font-serif text-lg font-bold">{s.title}</h2>
-              <p class="text-sm text-slate-500 dark:text-slate-400">{s.subtitle} · {s.questions.length} תרחישים</p>
-            </div>
-            <div class="text-end">
-              <p class="score font-serif text-2xl font-bold text-brand-700 dark:text-brand-300" data-set={s.id}>0/{s.questions.length}</p>
-              <button class="reset-btn text-xs text-slate-500 hover:underline dark:text-slate-400" data-set={s.id} type="button">איפוס</button>
-            </div>
-          </div>
-          {s.hint && (
-            <p class="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-800 dark:bg-brand-900/40 dark:text-brand-200">💡 {s.hint}</p>
-          )}
-        </div>
-
-        <ol class="space-y-4">
-          {s.questions.map((question, qi) => (
-            <li class="case-q rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
-              data-set={s.id} data-correct={String(question.correct)}>
-              <p class="mb-2 rounded-lg bg-slate-50 p-3 text-sm leading-relaxed text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                <span class="font-semibold text-slate-400">תרחיש {qi + 1}.</span> {question.scenario}
-              </p>
-              <p class="mb-3 font-medium text-slate-900 dark:text-white">{question.q}</p>
-              <div class="space-y-2">
-                {question.options.map((opt, oi) => (
-                  <button class="opt block w-full rounded-lg border-2 border-slate-200 px-3 py-2.5 text-start font-medium transition-colors hover:border-brand-400 dark:border-slate-700" data-val={String(oi)} type="button">
-                    <span class="text-slate-400">{String.fromCharCode(1488 + oi)}.</span> {opt}
-                  </button>
-                ))}
-              </div>
-              <div class="explain mt-3 hidden rounded-lg bg-slate-50 p-3 text-sm leading-relaxed dark:bg-slate-800">
-                <p class="text-slate-700 dark:text-slate-200">{question.explain}</p>
-                {question.source && (
-                  <p class="mt-2 text-xs font-medium text-slate-400">מקור: {question.source}</p>
-                )}
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-    ))}
+    <McPractice sets={sets} scenarioLabel="תרחיש" countWord="תרחישים" />
 
     <div class="mt-8 rounded-2xl border border-slate-200 bg-brand-50 p-5 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
       טיפ למבחן: בשאלת תרחיש, קודם זהו <strong>מה מבקשים</strong> (מטרה? סוג קמפיין? קהל? מדד?) —
       ואז התאימו את מונח הקורס המדויק. בשאלה פתוחה, עונים "כמנהל שיווק" ומצרפים דוגמה.
     </div>
   </div>
-
-  <style>
-    .set-chip { border: 1px solid var(--color-brand-200); color: var(--color-brand-800); background: transparent; cursor: pointer; }
-    .set-chip:hover { background: color-mix(in srgb, var(--color-brand-500) 12%, transparent); }
-    .set-chip.is-active { background: var(--color-brand-600); color: #fff; border-color: var(--color-brand-600); }
-    :root.dark .set-chip { color: var(--color-brand-200); border-color: color-mix(in srgb, var(--color-brand-500) 40%, transparent); }
-    :root.dark .set-chip.is-active { background: var(--color-brand-500); color: #04211d; }
-    .opt.correct { border-color: var(--color-correct); background: color-mix(in srgb, var(--color-correct) 14%, transparent); color: var(--color-correct); }
-    .opt.wrong { border-color: var(--color-incorrect); background: color-mix(in srgb, var(--color-incorrect) 14%, transparent); color: var(--color-incorrect); }
-    .opt:disabled { cursor: default; opacity: 1; }
-  </style>
-
-  <script>
-    // Set switcher
-    const chips = document.querySelectorAll('.set-chip');
-    const setSections = document.querySelectorAll('.case-set');
-    chips.forEach((chip) => chip.addEventListener('click', () => {
-      chips.forEach((c) => c.classList.remove('is-active'));
-      chip.classList.add('is-active');
-      const id = chip.getAttribute('data-set');
-      setSections.forEach((s) => s.classList.toggle('hidden', s.getAttribute('data-set') !== id));
-    }));
-
-    const answered = {};  // key `${set}:${idx}` -> boolean correct
-
-    function updateScore(setId) {
-      const qs = document.querySelectorAll(`.case-q[data-set="${setId}"]`);
-      let correct = 0;
-      qs.forEach((q, idx) => { if (answered[`${setId}:${idx}`]) correct++; });
-      const el = document.querySelector(`.score[data-set="${setId}"]`);
-      if (el) el.textContent = `${correct}/${qs.length}`;
-    }
-
-    document.querySelectorAll('.case-q').forEach((q) => {
-      const setId = q.getAttribute('data-set');
-      const correctVal = q.getAttribute('data-correct'); // index as string
-      const opts = q.querySelectorAll('.opt');
-      const explain = q.querySelector('.explain');
-      const idxInSet = Array.from(document.querySelectorAll(`.case-q[data-set="${setId}"]`)).indexOf(q);
-
-      opts.forEach((opt) => opt.addEventListener('click', () => {
-        if (q.dataset.done) return;
-        q.dataset.done = '1';
-        const chosen = opt.getAttribute('data-val');
-        const isRight = chosen === correctVal;
-        answered[`${setId}:${idxInSet}`] = isRight;
-        opts.forEach((o) => {
-          o.setAttribute('disabled', 'true');
-          if (o.getAttribute('data-val') === correctVal) o.classList.add('correct');
-          else if (o === opt) o.classList.add('wrong');
-        });
-        explain?.classList.remove('hidden');
-        updateScore(setId);
-      }));
-    });
-
-    document.querySelectorAll('.reset-btn').forEach((btn) => btn.addEventListener('click', () => {
-      const setId = btn.getAttribute('data-set');
-      document.querySelectorAll(`.case-q[data-set="${setId}"]`).forEach((q, idx) => {
-        delete q.dataset.done;
-        delete answered[`${setId}:${idx}`];
-        q.querySelectorAll('.opt').forEach((o) => { o.removeAttribute('disabled'); o.classList.remove('correct', 'wrong'); });
-        q.querySelector('.explain')?.classList.add('hidden');
-      });
-      updateScore(setId);
-    }));
-  </script>
 </Base>
