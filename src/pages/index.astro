@@ -3,21 +3,25 @@ import Base from '../layouts/Base.astro';
 import LessonCard from '../components/LessonCard.astro';
 import glossary from '../data/glossary.json';
 import quiz from '../data/quiz.json';
+import cases from '../data/cases.json';
 import { LESSONS, KEY_NUMBERS } from '../data/course';
 import { url } from '../lib/url';
 
 const qCount = quiz.sets.reduce((n, s) => n + s.questions.length, 0);
+const cCount = cases.sets.reduce((n, s) => n + s.questions.length, 0);
 const tools = [
   { href: '/lessons', title: 'שיעורים', desc: '7 סיכומים מלאים', count: `${LESSONS.length} מפגשים`, icon: 'book' },
   { href: '/glossary', title: 'מילון מושגים', desc: 'חיפוש וסינון', count: `${glossary.length} מושגים`, icon: 'search' },
   { href: '/flashcards', title: 'כרטיסיות', desc: 'תרגול פעיל', count: 'זיכרון', icon: 'cards' },
   { href: '/quiz', title: 'בחני תרגול', desc: 'נכון / לא נכון', count: `${qCount} שאלות`, icon: 'check' },
+  { href: '/cases', title: 'בחני קייסים', desc: 'תרחיש → איזה קמפיין?', count: `${cCount} תרחישים`, icon: 'target' },
 ];
 const icons: Record<string, string> = {
   book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
   cards: '<rect x="3" y="5" width="14" height="16" rx="2"/><path d="M7 5V3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-2"/>',
   check: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
 };
 ---
 <Base title="בית">
@@ -59,7 +63,7 @@ const icons: Record<string, string> = {
   <!-- Study tools -->
   <section class="mx-auto max-w-6xl px-4 pb-4">
     <h2 class="mb-6 font-serif text-2xl font-bold">כלי הלימוד</h2>
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {tools.map((t) => (
         <a href={url(t.href)} class="group rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:border-brand-600">
           <span class="mb-3 grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-900/60 dark:text-brand-200">
