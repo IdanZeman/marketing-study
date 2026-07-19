@@ -11,10 +11,10 @@ const count = (data: { sets: { questions: unknown[] }[] }) => data.sets.reduce((
 
 const tools = [
   { href: '/quiz', title: 'בחני נכון / לא נכון', desc: 'סבבי האמת שנעשו בכיתה — עם ההנמקה של המרצה.', count: `${count(quiz)} שאלות`, part: 'אמריקאי', icon: 'check' },
-  { href: '/cases', title: 'בחני קייסים', desc: 'עסק ומצב → איזה קמפיין, מטרה או קהל מתאימים.', count: `${count(cases)} תרחישים`, part: 'אמריקאי', icon: 'target' },
+  { href: '/cases', title: 'בחני קייסים', desc: 'עסק ומצב ← איזה קמפיין, מטרה או קהל מתאימים.', count: `${count(cases)} תרחישים`, part: 'אמריקאי', icon: 'target' },
   { href: '/calc', title: 'תרגילי חישוב', desc: 'CTR · CPC · CPL · ROAS · CVR — זיהוי המדד וחישוב.', count: `${count(calc)} תרגילים`, part: 'אמריקאי', icon: 'calc' },
   { href: '/diagnose', title: 'תרחישי אבחון', desc: '"הקמפיין לא עובד — מה בודקים?" לפי צ\'קליסטים של המרצה.', count: `${count(diagnose)} תרחישים`, part: 'אמריקאי', icon: 'wrench' },
-  { href: '/open', title: 'מאמן שאלות פתוחות', desc: 'תרחיש → צ\'קליסט לציון עצמי → תשובת מודל "כמנהל שיווק".', count: `${open.questions.length} שאלות`, part: 'פתוח · 30%', icon: 'pen' },
+  { href: '/open', title: 'מאמן שאלות פתוחות', desc: 'תרחיש ← צ\'קליסט לציון עצמי ← תשובת מודל "כמנהל שיווק".', count: `${open.questions.length} שאלות`, part: 'פתוח · 30%', icon: 'pen' },
   { href: '/exam-mock', title: 'מבחן דמה מלא', desc: '14 אמריקאיות + 3 פתוחות במבנה האמיתי, בבחירה אקראית.', count: 'סימולציה', part: 'מלא', icon: 'clipboard' },
 ];
 const icons: Record<string, string> = {
