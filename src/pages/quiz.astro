@@ -2,17 +2,30 @@
 import Base from '../layouts/Base.astro';
 import quiz from '../data/quiz.json';
 
+// A quiz set can mix three question formats:
+//  • tf   — "נכון / לא נכון" (ברירת מחדל אם אין type)
+//  • mc   — שאלה אמריקאית (רב-ברירה) עם options + correct
+//  • open — שאלה פתוחה עם צ'קליסט לציון עצמי + תשובת מודל
+type TfQ = { type?: 'tf'; q: string; answer: boolean; explain: string };
+type McQ = { type: 'mc'; scenario?: string; q: string; options: string[]; correct: number; explain: string; source?: string };
+type OpenQ = { type: 'open'; id: string; title: string; scenario: string; rubric: string[]; model: string; source?: string };
+type AnyQ = TfQ | McQ | OpenQ;
+
 const sets = quiz.sets as {
-  id: string; lesson: number; title: string; subtitle: string;
-  questions: { q: string; answer: boolean; explain: string }[];
+  id: string; lesson: number; title: string; subtitle: string; questions: AnyQ[];
 }[];
+
+const qType = (q: AnyQ) => (q as { type?: string }).type ?? 'tf';
+const gradableCount = (qs: AnyQ[]) => qs.filter((q) => qType(q) !== 'open').length;
 ---
-<Base title="בחני תרגול" description="בחני נכון/לא-נכון לתרגול — עם משוב מיידי והסבר.">
+<Base title="בחני תרגול" description="בחני תרגול בשלושה פורמטים: נכון/לא-נכון, אמריקאיות (רב-ברירה) ושאלות פתוחות — עם משוב מיידי והסבר.">
   <div class="mx-auto max-w-3xl px-4 py-10">
     <header class="mb-6">
       <h1 class="font-serif text-3xl font-bold sm:text-4xl">בחני תרגול</h1>
       <p class="mt-2 text-slate-600 dark:text-slate-300">
-        סבבי "נכון / לא נכון" שנעשו בכיתה. סמנו תשובה וקבלו משוב מיידי עם ההנמקה של המרצה.
+        תרגול בשלושת הפורמטים של המבחן: <strong>נכון / לא נכון</strong>,
+        <strong>אמריקאיות</strong> (רב-ברירה) ו<strong>שאלות פתוחות</strong>. סמנו תשובה
+        וקבלו משוב מיידי עם ההנמקה — או, בשאלה פתוחה, חשפו צ'קליסט ותשובת מודל.
       </p>
     </header>
 
@@ -31,23 +44,98 @@ const sets = quiz.sets as {
             <p class="text-sm text-slate-500 dark:text-slate-400">{s.subtitle} · {s.questions.length} שאלות</p>
           </div>
           <div class="text-end">
-            <p class="score font-serif text-2xl font-bold text-brand-700 dark:text-brand-300" data-set={s.id}>0/{s.questions.length}</p>
+            <p class="score font-serif text-2xl font-bold text-brand-700 dark:text-brand-300" data-set={s.id}>0/{gradableCount(s.questions)}</p>
             <button class="reset-btn text-xs text-slate-500 hover:underline dark:text-slate-400" data-set={s.id} type="button">איפוס</button>
           </div>
         </div>
 
         <ol class="space-y-3">
-          {s.questions.map((question, qi) => (
-            <li class="quiz-q rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
-              data-set={s.id} data-answer={String(question.answer)}>
-              <p class="mb-3 font-medium text-slate-900 dark:text-white"><span class="text-slate-400">{qi + 1}.</span> {question.q}</p>
-              <div class="flex gap-2">
-                <button class="opt grow rounded-lg border-2 border-slate-200 py-2 font-medium transition-colors hover:border-brand-400 dark:border-slate-700" data-val="true" type="button">נכון</button>
-                <button class="opt grow rounded-lg border-2 border-slate-200 py-2 font-medium transition-colors hover:border-brand-400 dark:border-slate-700" data-val="false" type="button">לא נכון</button>
-              </div>
-              <p class="explain mt-3 hidden rounded-lg bg-slate-50 p-3 text-sm leading-relaxed text-slate-700 dark:bg-slate-800 dark:text-slate-200">{question.explain}</p>
-            </li>
-          ))}
+          {s.questions.map((question, qi) => {
+            const t = qType(question);
+            if (t === 'mc') {
+              const q = question as McQ;
+              return (
+                <li class="quiz-q rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+                  data-set={s.id} data-type="mc" data-correct={String(q.correct)}>
+                  <span class="mb-2 inline-block rounded-full bg-brand-100 px-2 py-0.5 text-xs font-bold text-brand-700 dark:bg-brand-900 dark:text-brand-200">אמריקאית</span>
+                  {q.scenario && (
+                    <p class="mb-2 rounded-lg bg-slate-50 p-3 text-sm leading-relaxed text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                      <span class="font-semibold text-slate-400">{qi + 1}.</span> {q.scenario}
+                    </p>
+                  )}
+                  <p class="mb-3 font-medium text-slate-900 dark:text-white">{!q.scenario && <span class="text-slate-400">{qi + 1}. </span>}{q.q}</p>
+                  <div class="space-y-2">
+                    {q.options.map((opt, oi) => (
+                      <button class="opt block w-full rounded-lg border-2 border-slate-200 px-3 py-2.5 text-start font-medium transition-colors hover:border-brand-400 dark:border-slate-700" data-val={String(oi)} type="button">
+                        <span class="text-slate-400">{String.fromCharCode(1488 + oi)}.</span> {opt}
+                      </button>
+                    ))}
+                  </div>
+                  <div class="explain mt-3 hidden rounded-lg bg-slate-50 p-3 text-sm leading-relaxed dark:bg-slate-800">
+                    <p class="text-slate-700 dark:text-slate-200">{q.explain}</p>
+                    {q.source && <p class="mt-2 text-xs font-medium text-slate-400">מקור: {q.source}</p>}
+                  </div>
+                </li>
+              );
+            }
+            if (t === 'open') {
+              const q = question as OpenQ;
+              return (
+                <li class="quiz-q rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900" data-set={s.id} data-type="open">
+                  <div class="mb-2 flex items-center gap-2">
+                    <span class="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700 dark:bg-amber-900/50 dark:text-amber-200">פתוחה · 10 נק'</span>
+                    <h3 class="font-serif font-bold">{qi + 1}. {q.title}</h3>
+                  </div>
+                  <p class="mb-3 rounded-lg bg-slate-50 p-3 text-sm leading-relaxed text-slate-700 dark:bg-slate-800 dark:text-slate-200">{q.scenario}</p>
+
+                  <label class="mb-1 block text-sm font-medium text-slate-500 dark:text-slate-400" for={`draft-${q.id}`}>הטיוטה שלכם (לא נשמרת):</label>
+                  <textarea id={`draft-${q.id}`} rows="4" placeholder="ענו כמנהל שיווק — מונחי קורס + דוגמה אמיתית..."
+                    class="mb-3 w-full rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-800 focus:border-brand-400 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"></textarea>
+
+                  <button class="reveal-btn rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-700" data-id={q.id} type="button">
+                    הצג צ'קליסט ותשובת מודל
+                  </button>
+
+                  <div class="reveal mt-4 hidden" data-id={q.id}>
+                    <div class="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+                      <div class="mb-2 flex items-center justify-between">
+                        <h4 class="font-serif font-bold">צ'קליסט — מה חייב להופיע בתשובה טובה</h4>
+                        <span class="rubric-score text-sm font-bold text-brand-700 dark:text-brand-300" data-id={q.id}>0/{q.rubric.length}</span>
+                      </div>
+                      <ul class="space-y-2">
+                        {q.rubric.map((item) => (
+                          <li>
+                            <label class="flex cursor-pointer items-start gap-2 text-sm text-slate-700 dark:text-slate-200">
+                              <input type="checkbox" class="rubric-check mt-1 h-4 w-4 shrink-0 accent-brand-600" data-id={q.id} />
+                              <span>{item}</span>
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div class="mt-3 rounded-xl bg-brand-50 p-4 dark:bg-slate-800">
+                      <h4 class="mb-2 font-serif font-bold text-brand-800 dark:text-brand-200">תשובת מודל</h4>
+                      <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-200">{q.model}</p>
+                      {q.source && <p class="mt-3 text-xs font-medium text-slate-400">מקור: {q.source}</p>}
+                    </div>
+                  </div>
+                </li>
+              );
+            }
+            // tf (default)
+            const q = question as TfQ;
+            return (
+              <li class="quiz-q rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+                data-set={s.id} data-type="tf" data-correct={String(q.answer)}>
+                <p class="mb-3 font-medium text-slate-900 dark:text-white"><span class="text-slate-400">{qi + 1}.</span> {q.q}</p>
+                <div class="flex gap-2">
+                  <button class="opt grow rounded-lg border-2 border-slate-200 py-2 font-medium transition-colors hover:border-brand-400 dark:border-slate-700" data-val="true" type="button">נכון</button>
+                  <button class="opt grow rounded-lg border-2 border-slate-200 py-2 font-medium transition-colors hover:border-brand-400 dark:border-slate-700" data-val="false" type="button">לא נכון</button>
+                </div>
+                <p class="explain mt-3 hidden rounded-lg bg-slate-50 p-3 text-sm leading-relaxed text-slate-700 dark:bg-slate-800 dark:text-slate-200">{q.explain}</p>
+              </li>
+            );
+          })}
         </ol>
       </section>
     ))}
@@ -77,30 +165,37 @@ const sets = quiz.sets as {
 
     const answered = {};  // key `${set}:${idx}` -> boolean correct
 
+    // Only tf/mc questions are auto-graded; open questions are excluded from the score.
+    function gradableInSet(setId) {
+      return Array.from(document.querySelectorAll(`.quiz-q[data-set="${setId}"]`))
+        .filter((q) => q.getAttribute('data-type') !== 'open');
+    }
+
     function updateScore(setId) {
-      const qs = document.querySelectorAll(`.quiz-q[data-set="${setId}"]`);
+      const qs = gradableInSet(setId);
       let correct = 0;
       qs.forEach((q, idx) => { if (answered[`${setId}:${idx}`]) correct++; });
       const el = document.querySelector(`.score[data-set="${setId}"]`);
       if (el) el.textContent = `${correct}/${qs.length}`;
     }
 
-    document.querySelectorAll('.quiz-q').forEach((q, globalIdx) => {
+    // Auto-graded questions (tf + mc): unified via .opt buttons and data-correct on the <li>.
+    document.querySelectorAll('.quiz-q').forEach((q) => {
+      if (q.getAttribute('data-type') === 'open') return;
       const setId = q.getAttribute('data-set');
-      const correctAns = q.getAttribute('data-answer'); // "true"/"false"
+      const correctVal = q.getAttribute('data-correct'); // "true"/"false" (tf) or "0".."n" (mc)
       const opts = q.querySelectorAll('.opt');
       const explain = q.querySelector('.explain');
-      const idxInSet = Array.from(document.querySelectorAll(`.quiz-q[data-set="${setId}"]`)).indexOf(q);
+      const idxInSet = gradableInSet(setId).indexOf(q);
 
       opts.forEach((opt) => opt.addEventListener('click', () => {
         if (q.dataset.done) return;
         q.dataset.done = '1';
         const chosen = opt.getAttribute('data-val');
-        const isRight = chosen === correctAns;
-        answered[`${setId}:${idxInSet}`] = isRight;
+        answered[`${setId}:${idxInSet}`] = chosen === correctVal;
         opts.forEach((o) => {
           o.setAttribute('disabled', 'true');
-          if (o.getAttribute('data-val') === correctAns) o.classList.add('correct');
+          if (o.getAttribute('data-val') === correctVal) o.classList.add('correct');
           else if (o === opt) o.classList.add('wrong');
         });
         explain?.classList.remove('hidden');
@@ -108,13 +203,45 @@ const sets = quiz.sets as {
       }));
     });
 
+    // Open questions: reveal checklist + model answer, and count checked rubric items.
+    document.querySelectorAll('.reveal-btn').forEach((btn) => btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-id');
+      const panel = document.querySelector(`.reveal[data-id="${id}"]`);
+      if (panel) {
+        panel.classList.toggle('hidden');
+        btn.textContent = panel.classList.contains('hidden') ? "הצג צ'קליסט ותשובת מודל" : "הסתר";
+      }
+    }));
+    function updateRubric(id) {
+      const checks = document.querySelectorAll(`.rubric-check[data-id="${id}"]`);
+      let n = 0;
+      checks.forEach((c) => { if ((c as HTMLInputElement).checked) n++; });
+      const el = document.querySelector(`.rubric-score[data-id="${id}"]`);
+      if (el) el.textContent = `${n}/${checks.length}`;
+    }
+    document.querySelectorAll('.rubric-check').forEach((c) => c.addEventListener('change', () => {
+      updateRubric(c.getAttribute('data-id'));
+    }));
+
+    // Reset a set: clears auto-graded answers + explanations, and resets open questions.
     document.querySelectorAll('.reset-btn').forEach((btn) => btn.addEventListener('click', () => {
       const setId = btn.getAttribute('data-set');
-      document.querySelectorAll(`.quiz-q[data-set="${setId}"]`).forEach((q, idx) => {
+      // Auto-graded (tf/mc) — keyed by gradable index, matching updateScore.
+      gradableInSet(setId).forEach((q, idx) => {
         delete q.dataset.done;
         delete answered[`${setId}:${idx}`];
         q.querySelectorAll('.opt').forEach((o) => { o.removeAttribute('disabled'); o.classList.remove('correct', 'wrong'); });
         q.querySelector('.explain')?.classList.add('hidden');
+      });
+      // Open questions — hide reveal, clear checklist.
+      document.querySelectorAll(`.quiz-q[data-set="${setId}"][data-type="open"]`).forEach((q) => {
+        const panel = q.querySelector('.reveal');
+        panel?.classList.add('hidden');
+        const rbtn = q.querySelector('.reveal-btn');
+        if (rbtn) rbtn.textContent = "הצג צ'קליסט ותשובת מודל";
+        q.querySelectorAll('.rubric-check').forEach((c) => { (c as HTMLInputElement).checked = false; });
+        const id = q.querySelector('.reveal-btn')?.getAttribute('data-id');
+        if (id) updateRubric(id);
       });
       updateScore(setId);
     }));
