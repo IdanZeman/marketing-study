@@ -90,6 +90,13 @@ const meta = { americanCount: EXAM.americanCount, americanPoints: EXAM.americanP
 
     const hebLetter = (i) => String.fromCharCode(1488 + i);
 
+    // Shuffle an item's options so the correct answer isn't always in the same
+    // position, remapping the correct index to match the new order.
+    function shuffleOptions(item) {
+      const order = shuffle(item.options.map((_, i) => i));
+      return { ...item, options: order.map((i) => item.options[i]), correct: order.indexOf(item.correct) };
+    }
+
     function esc(s) {
       const d = document.createElement('div');
       d.textContent = s ?? '';
@@ -114,7 +121,7 @@ const meta = { americanCount: EXAM.americanCount, americanPoints: EXAM.americanP
       $('#grade-btn').disabled = false;
       body.innerHTML = '';
 
-      const americans = shuffle(americanPool).slice(0, meta.americanCount);
+      const americans = shuffle(americanPool).slice(0, meta.americanCount).map(shuffleOptions);
       const opens = shuffle(openPool).slice(0, meta.openCount);
 
       americans.forEach((item, idx) => {

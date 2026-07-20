@@ -100,6 +100,24 @@ const { sets, scenarioLabel = 'תרחיש', countWord = 'שאלות' } = Astro.p
     setSections.forEach((s) => s.classList.toggle('hidden', s.getAttribute('data-set') !== id));
   }));
 
+  // Shuffle the displayed order of options for each question, so the correct
+  // answer isn't always in the same position. data-val on each .mc-opt keeps its
+  // original index, so data-correct comparisons below still work unchanged.
+  document.querySelectorAll('.mc-q').forEach((q) => {
+    const container = q.querySelector('.space-y-2');
+    if (!container) return;
+    const opts = Array.from(container.children);
+    for (let i = opts.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [opts[i], opts[j]] = [opts[j], opts[i]];
+    }
+    opts.forEach((opt, i) => {
+      const label = opt.querySelector('span');
+      if (label) label.textContent = `${String.fromCharCode(1488 + i)}.`;
+      container.appendChild(opt);
+    });
+  });
+
   const answered = {};  // key `${set}:${idx}` -> boolean correct
 
   function updateScore(setId) {

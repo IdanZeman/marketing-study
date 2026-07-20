@@ -179,6 +179,24 @@ const gradableCount = (qs: AnyQ[]) => qs.filter((q) => qType(q) !== 'open').leng
       if (el) el.textContent = `${correct}/${qs.length}`;
     }
 
+    // Shuffle the displayed order of options for each mc question, so the correct
+    // answer isn't always in the same position. data-val on each .opt keeps its
+    // original index, so data-correct comparisons below still work unchanged.
+    document.querySelectorAll('.quiz-q[data-type="mc"]').forEach((q) => {
+      const container = q.querySelector('.space-y-2');
+      if (!container) return;
+      const opts = Array.from(container.children);
+      for (let i = opts.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [opts[i], opts[j]] = [opts[j], opts[i]];
+      }
+      opts.forEach((opt, i) => {
+        const label = opt.querySelector('span');
+        if (label) label.textContent = `${String.fromCharCode(1488 + i)}.`;
+        container.appendChild(opt);
+      });
+    });
+
     // Auto-graded questions (tf + mc): unified via .opt buttons and data-correct on the <li>.
     document.querySelectorAll('.quiz-q').forEach((q) => {
       if (q.getAttribute('data-type') === 'open') return;
